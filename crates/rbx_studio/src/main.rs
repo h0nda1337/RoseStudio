@@ -301,6 +301,38 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some(update_planning::helper::TICK_FLAG) {
         std::process::exit(update_planning::tick_main());
     }
+    // Loaded once, up front: the CLI's `--quality` still wins when given (see
+    // `parse`), and the Explorer's initial visibility set comes straight from
+    // here since nothing on the command line can express it.
+    let settings = Settings::load();
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    let cli::Arguments {
+        path,
+        quality,
+        select,
+        run,
+        verbose,
+        setup,
+        offline,
+    } = match cli::parse(&arguments, settings.quality) {
+        Ok(cli::Parsed::Open(parsed)) => parsed,
+        Ok(cli::Parsed::Usage) => {
+            println!("{}", cli::USAGE);
+            return;
+        }
+        Err(message) => {
+            eprintln!("{message}\n{}", cli::USAGE);
+            std::process::exit(2);
+        }
+    };
+    // Use the existing process override so a later settings change cannot
+    // silently turn networking back on. No preference file is modified.
+    if offline {
+        std::env::set_var("RBX_NATIVE_OFFLINE", "1");
+    }
+    rbx_net::set_forced(settings.offline);
+    let local_launch = rbx_net::env_forced() && !setup;
+
     // Before any other thread, so every panic and stderr line is caught.
     crash_log::init();
     // Before anything can ask whether a beta feature is on.
@@ -325,36 +357,8 @@ fn main() {
             recovery::sweep_locks(&folder);
         }
     });
-    // Loaded once, up front: the CLI's `--quality` still wins when given (see
-    // `parse`), and the Explorer's initial visibility set comes straight from
-    // here since nothing on the command line can express it.
-    let settings = Settings::load();
-    // Offline mode is one switch for the whole app, kept in `rbx_net` from
-    // here on: every window reads it there, and Settings › Account writes
-    // it there and to disk.
-    rbx_net::set_forced(settings.offline);
-    // Before anything builds the reflection database, which the cached
-    // newer API dump has to reach first.
+    // Load cached API definitions before building the reflection database.
     live_dump::startup();
-    let arguments: Vec<String> = std::env::args().skip(1).collect();
-    let cli::Arguments {
-        path,
-        quality,
-        select,
-        run,
-        verbose,
-        setup,
-    } = match cli::parse(&arguments, settings.quality) {
-        Ok(cli::Parsed::Open(parsed)) => parsed,
-        Ok(cli::Parsed::Usage) => {
-            println!("{}", cli::USAGE);
-            return;
-        }
-        Err(message) => {
-            eprintln!("{message}\n{}", cli::USAGE);
-            std::process::exit(2);
-        }
-    };
     // The CLI's own `--quality` wins over the persisted one from here on;
     // `Shell::new` takes the whole struct rather than one parameter per
     // field, so this is the one place that resolved value has to land.
@@ -459,10 +463,14 @@ fn main() {
             // place's asset downloads authenticate with it.
             // A store that never answered may well hold a key, so that
             // launch goes Home, which says so, rather than to the wizard.
-            let has_key = key_store::restore_at_startup(cx).await.unwrap_or(true);
+            let has_key = if local_launch {
+                false
+            } else {
+                key_store::restore_at_startup(cx).await.unwrap_or(true)
+            };
             // Checked while the logo plays, so Roblox's answer costs no
             // extra wait in front of the first window.
-            let check = path.is_none().then(|| {
+            let check = (path.is_none() && !local_launch).then(|| {
                 cx.spawn(async move |cx| launcher::startup::credentials(has_key, cx).await)
             });
             if let Some(splash) = splash {
@@ -489,7 +497,9 @@ fn main() {
                         crash_log::finish_session();
                         std::process::exit(1);
                     }
-                    launcher::startup::check_in_background(has_key, cx);
+                    if !local_launch {
+                        launcher::startup::check_in_background(has_key, cx);
+                    }
                 }
                 home::Route::Wizard(plan) => {
                     launcher::open_wizard(Rc::new(RefCell::new(Some(boot))), plan, None, false, cx);

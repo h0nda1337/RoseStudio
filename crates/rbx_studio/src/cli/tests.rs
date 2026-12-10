@@ -41,6 +41,18 @@ fn no_argument_opens_no_place() {
 }
 
 #[test]
+fn rose_courtyard_offline_launch_is_explicit() {
+    assert!(!open(&[]).offline);
+    assert!(open(&["--offline"]).offline);
+    let args = open(&["Rose Courtyard.rbxl", "--offline"]);
+    assert!(args.offline);
+    assert_eq!(args.path, Some(PathBuf::from("Rose Courtyard.rbxl")));
+    assert!(parse_with_default(&["--offline", "--setup"]).is_err());
+    assert!(parse_with_default(&["--setup", "--offline"]).is_err());
+    assert!(!open(&["--select", "--offline"]).offline);
+}
+
+#[test]
 fn a_second_file_is_a_usage_error() {
     assert!(parse_with_default(&["one.rbxl", "two.rbxl"]).is_err());
 }

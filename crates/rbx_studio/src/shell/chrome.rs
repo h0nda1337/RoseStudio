@@ -52,15 +52,11 @@ pub(crate) trait ScrollbarY: ParentElement + Sized {
 
 impl<E: ParentElement> ScrollbarY for E {}
 
-/// The mark at the top-left, exported from the same Figma file as the rest
-/// of this frame. GPUI paints an SVG as a mask, so this renders as a white
-/// silhouette of the logo rather than with its own fills, which is what
-/// the frame shows anyway.
-const LOGO: &[u8] = include_bytes!("../../../../assets/icons/brand/rbxnative-logo.svg");
+/// GPUI uses the mark as a mask, inheriting the surrounding text colour.
+const LOGO: &[u8] = include_bytes!("../../../../assets/icons/brand/rosestudio.svg");
 
-/// The logo at `height`, keeping its 23.8 x 17 shape.
 pub(crate) fn logo(height: f32) -> Icon {
-    Icon::empty().data(LOGO).w(px(height * 1.4)).h(px(height))
+    Icon::empty().data(LOGO).size(px(height))
 }
 
 /// Which editor the centre column is showing. Row A owns this, so that
@@ -601,7 +597,7 @@ fn document_close(document: Document, cx: &mut Context<Shell>) -> impl IntoEleme
         .child(Icon::new(IconName::X).size(px(8.)))
 }
 
-/// The title bar every window of this app wears: logo, "RbxNative | title"
+/// The title bar every window of this app wears: logo, "RoseStudio | title"
 /// centred on the window, and the drag stretch that moves it (double-click
 /// maximises). The caller adds the window buttons at the right.
 pub(crate) fn topbar_frame(title: SharedString) -> Div {
@@ -677,7 +673,7 @@ pub(crate) fn topbar_frame(title: SharedString) -> Div {
                 .child(
                     div()
                         .font_weight(tokens::WEIGHT_SEMIBOLD)
-                        .child("RbxNative"),
+                        .child("RoseStudio"),
                 )
                 .child(div().w(px(1.)).h(px(12.)).bg(tokens::border2()))
                 .child(div().truncate().child(title)),

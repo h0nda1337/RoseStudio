@@ -13,15 +13,17 @@ use std::path::PathBuf;
 use rbx_viewer::QualityLevel;
 
 pub(crate) const USAGE: &str = "\
-usage: rbxnative [options] [file.rbxl|.rbxm|.rbxlx|.rbxmx|.rbxrepro|.rbxnrec]
-       rbxnative loren <command> [options]
+RoseStudio | Offline place editor
 
-Without a file, opens the setup wizard (Roblox sign-in, API key) on first
-launch or when a saved one stopped working, and the Home screen after that.
+usage: rbxstudio [options] [file.rbxl|.rbxm|.rbxlx|.rbxmx|.rbxrepro|.rbxnrec]
+       rbxstudio loren <command> [options]
 
-`rbxnative loren <command>` runs the CLI of Loren, the optional built-in
+Without a file, --offline opens Home directly. Online launches can also
+offer the setup wizard when Roblox account details are missing or expired.
+
+`rbxstudio loren <command>` runs the CLI of Loren, the optional built-in
 game framework (by fabi): init, make, inject, add, refresh, serve, migrate,
-update, types and doctor. `rbxnative loren --help` lists them.
+update, types and doctor. `rbxstudio loren --help` lists them.
 
 options:
   --select <target>[,<target>...]
@@ -38,6 +40,9 @@ options:
   --quality <auto|1..21>
         Graphics quality, spelled the way rbxview spells it. Defaults to
         whatever the editor's own dropdown was last left at.
+  --offline
+        Use the offline network setting for this launch and skip account
+        setup. Local services remain available. Cannot be used with --setup.
   --setup
         Open the API key setup wizard even when a key is already stored,
         instead of Home. A key saved there replaces the stored one.
@@ -66,6 +71,7 @@ pub(crate) struct Arguments {
     pub(crate) verbose: bool,
     /// `--setup`: start at the setup wizard whatever is stored.
     pub(crate) setup: bool,
+    pub(crate) offline: bool,
 }
 
 /// What [`parse`] concluded: open a place, or print [`USAGE`] and stop.
@@ -85,6 +91,7 @@ pub(crate) fn parse(arguments: &[String], default_quality: QualityLevel) -> Resu
     let mut run = None;
     let mut verbose = false;
     let mut setup = false;
+    let mut offline = false;
 
     let mut arguments = arguments.iter();
     while let Some(argument) = arguments.next() {
@@ -92,6 +99,7 @@ pub(crate) fn parse(arguments: &[String], default_quality: QualityLevel) -> Resu
             "--help" | "-h" => return Ok(Parsed::Usage),
             "--verbose" => verbose = true,
             "--setup" => setup = true,
+            "--offline" => offline = true,
             "--quality" => quality = value(&mut arguments, "--quality")?.parse()?,
             "--select" => select = Some(value(&mut arguments, "--select")?.clone()),
             "--run" => run = Some(PathBuf::from(value(&mut arguments, "--run")?)),
@@ -101,6 +109,10 @@ pub(crate) fn parse(arguments: &[String], default_quality: QualityLevel) -> Resu
         }
     }
 
+    if offline && setup {
+        return Err("--offline and --setup cannot be used together".to_string());
+    }
+
     Ok(Parsed::Open(Arguments {
         path,
         quality,
@@ -108,6 +120,7 @@ pub(crate) fn parse(arguments: &[String], default_quality: QualityLevel) -> Resu
         run,
         verbose,
         setup,
+        offline,
     }))
 }
 

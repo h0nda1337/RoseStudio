@@ -28,6 +28,14 @@ impl HomeWindow {
             self.load_fixture(&which);
             return;
         }
+        // Keep Recent and local templates available without fetching account data.
+        if rbx_net::env_forced() {
+            self.games = Games::Loaded(Experiences::default());
+            self.key = KeyState::Missing;
+            self.set_groups(Vec::new());
+            cx.notify();
+            return;
+        }
         let linked = self.recent.iter().filter_map(|p| p.universe_id).collect();
         self.refresh_archived(linked, cx);
         let Some(key) = ApiKey::from_env_or_config() else {

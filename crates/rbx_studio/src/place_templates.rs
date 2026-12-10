@@ -131,6 +131,17 @@ pub(crate) fn instantiate(template: &PlaceTemplate, places: &Path) -> Result<Pat
     Ok(target)
 }
 
+/// Home and the command-line example share one place. Embed it so a
+/// packaged editor works without a checkout or a populated asset cache.
+pub(crate) fn rose_courtyard(places: &Path) -> Result<PathBuf, String> {
+    const PLACE: &str = include_str!("../../../examples/rosestudio/RoseCourtyard.rbxlx");
+    let dom = rbx_xml::deserialize(PLACE).map_err(|err| err.to_string())?;
+    std::fs::create_dir_all(places).map_err(|err| format!("{}: {err}", places.display()))?;
+    let path = crate::home::untitled::free_name(places, "Rose Courtyard", "rbxl");
+    save::save(&dom, Format::Binary, &path)?;
+    Ok(path)
+}
+
 /// The centre square of an RGBA frame, scaled to a 256x256 PNG.
 pub(crate) fn thumbnail_png(width: u32, height: u32, rgba: Vec<u8>) -> Result<Vec<u8>, String> {
     let frame = image::RgbaImage::from_raw(width, height, rgba)
@@ -228,6 +239,24 @@ mod tests {
         let second = instantiate(&template, &places).unwrap();
         assert_eq!(second, places.join("Name 2.rbxl"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rose_courtyard_reopens_from_binary_and_leaves_the_first_copy_alone() {
+        let dir = scratch("courtyard");
+        let first = rose_courtyard(&dir).unwrap();
+        assert_eq!(first, dir.join("Rose Courtyard.rbxl"));
+        std::fs::write(&first, b"local changes").unwrap();
+        let next = rose_courtyard(&dir).unwrap();
+        assert_eq!(next, dir.join("Rose Courtyard 2.rbxl"));
+        assert_eq!(std::fs::read(first).unwrap(), b"local changes");
+        let dom = rbx_viewer::read_place(&next).unwrap();
+        let camera = crate::camera::PlaceCamera::from_dom(&dom).unwrap();
+        assert_eq!(camera.eye, [18.0, 18.0, 33.0]);
+        for name in ["SpawnLocation", "Arcade", "Fountain", "Rose", "Heart"] {
+            assert!(crate::explorer::find_by_name(&dom, name).is_some(), "{name}");
+        }
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

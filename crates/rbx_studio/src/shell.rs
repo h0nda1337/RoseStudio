@@ -1331,26 +1331,26 @@ impl Shell {
         // And the screen it sits in, for the UI editor's canvas.
         shell.ui_follow_selection();
 
-        // Settings opened from Home: Account still reads the sign-in, but
-        // nothing that acts on a place, or announces one, starts.
-        let live = !launch.settings_only;
-        if discord_presence_enabled && live && !launch.test_peer {
-            shell.start_discord();
-        }
         if launch.test_peer {
             return shell;
         }
-        // Reads the stored Roblox sign-in, then starts the pulse if enabled.
-        shell.restore_roblox_session(cx);
+        let live = !launch.settings_only;
+        // A process launched offline keeps its local tools without announcing
+        // the place or trying to restore a Roblox account.
+        if !rbx_net::env_forced() {
+            if live && discord_presence_enabled {
+                shell.start_discord();
+            }
+            shell.restore_roblox_session(cx);
+            if live {
+                shell.init_team_presence(cx);
+            }
+            shell.start_credential_watch(cx);
+        }
         if live {
-            // Team presence: the mock feed, or the relay when turned on.
-            shell.init_team_presence(cx);
-            // Loads and starts the installed plugins (see `shell::plugins`).
             shell.plugins_start_soon(cx);
-            // Settings › AI assistants › MCP server (see `shell::mcp`).
             shell.mcp_start(cx);
         }
-        shell.start_credential_watch(cx);
 
         // `RBX_STUDIO_TOOL` (see `shell::toolbar`). Before the Command Bar
         // block below rather than after it: a script's reload rebuilds the

@@ -62,7 +62,9 @@ impl HomeWindow {
         v_flex()
             .gap(px(20.))
             .child(self.page_head(t!("launcher3-home"), grid, false, cx))
-            .when(!self.has_key(), |this| this.child(self.no_key_banner(cx)))
+            .when(!self.has_key() && !rbx_net::env_forced(), |this| {
+                this.child(self.no_key_banner(cx))
+            })
             .child(
                 v_flex()
                     .gap(px(12.))
@@ -260,8 +262,7 @@ impl HomeWindow {
                         .child(sub),
                 )
         };
-        // Five tiles outgrow a narrow window: the row wraps rather than
-        // pushing "Open a file…" off the edge.
+        // Let small windows wrap the templates and file picker.
         h_flex()
             .flex_wrap()
             .gap(px(GAP))
@@ -278,6 +279,25 @@ impl HomeWindow {
                             ))
                             .on_click(cx.listener(move |this, _, _, cx| this.new_place(t, cx)))
                     }),
+            )
+            .child(
+                tile("new-rose-courtyard".into(), false)
+                    .child(
+                        h_flex()
+                            .size(px(52.))
+                            .flex_none()
+                            .rounded(px(6.))
+                            .bg(ui::bg())
+                            .items_center()
+                            .justify_center()
+                            .text_color(rgb(0xED5579))
+                            .child(crate::shell::chrome::logo(32.)),
+                    )
+                    .child(label(
+                        t!("home-template-rose").into(),
+                        t!("home-template-rose-blurb").into(),
+                    ))
+                    .on_click(cx.listener(|this, _, _, cx| this.new_rose_courtyard(cx))),
             )
             .children(
                 self.templates

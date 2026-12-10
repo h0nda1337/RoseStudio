@@ -73,7 +73,7 @@ impl HomeWindow {
                         ui::text(14., 20.)
                             .font_weight(FontWeight::BOLD)
                             .text_color(tokens::text())
-                            .child("RbxNative"),
+                            .child("RoseStudio"),
                     ),
             )
             .child(
@@ -150,8 +150,9 @@ impl HomeWindow {
                 cx,
             ))
             .child(div().flex_1())
-            .child(self.discord_card())
-            .child(self.account_card(cx))
+            .when(!rbx_net::env_forced(), |this| {
+                this.child(self.discord_card()).child(self.account_card(cx))
+            })
     }
 
     /// "Join the Discord": help, feedback and release news, one click out.

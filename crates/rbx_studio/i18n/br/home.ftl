@@ -10,4 +10,6 @@ home-template-terrain = Tirenn blaen
 home-template-baseplate-blurb = Lec’h goullo gant ur spawn
 home-template-classic-blurb = Al leur louet gant tachoù gwechall
 home-template-terrain-blurb = Ur blaenenn douar geot
+home-template-rose = Porzh ar roz
+home-template-rose-blurb = Liorzh ezlinenn
 home-file-exists ={ $path } a zo anezhañ dija

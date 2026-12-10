@@ -10,4 +10,6 @@ home-template-terrain = Flaches Terrain
 home-template-baseplate-blurb = Leerer Ort mit Spawn
 home-template-classic-blurb = Der graue Noppenboden von früher
 home-template-terrain-blurb = Eine Ebene aus Gras-Terrain
+home-template-rose = Rosenhof
+home-template-rose-blurb = Offline-Garten mit Startpunkt
 home-file-exists = { $path } ist bereits vorhanden

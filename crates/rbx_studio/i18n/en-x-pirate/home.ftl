@@ -10,4 +10,6 @@ home-template-terrain = Flat Terrain, arr
 home-template-baseplate-blurb = Empty place with a spawn, arr
 home-template-classic-blurb = The studded grey deck o’ old
 home-template-terrain-blurb = A plain o’ grassy terrain
+home-template-rose = Rose Courtyard
+home-template-rose-blurb = A garden on dry land
 home-file-exists = { $path } already be there

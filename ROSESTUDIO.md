@@ -1,31 +1,92 @@
-# RoseStudio
+# RoseStudio development guide
 
-RoseStudio is an experimental, independent fork of [rbx-native](https://github.com/chteau/rbx-native), focused on offline place editing, software rendering, and agent-assisted workflows. It is not affiliated with or endorsed by Roblox Corporation.
+The working branch is `rosestudio/bootstrap`. The fork keeps `dev` as the upstream
+baseline. The Cargo target is still `rbxstudio`. Some menus, settings folders,
+package identifiers and tools still use upstream names. Use a test profile if you
+also use rbx-native.
 
-## Attribution
+## First launch
 
-The original project is copyright (c) 2026 chteau and is distributed under the MIT license. Preserve the upstream `LICENSE`, Git history, and third-party notices. Do not redistribute proprietary Roblox executables, credentials, or assets.
+Build with Rust 1.96 or newer. The first build needs internet access to fetch
+Cargo packages and Git dependencies. The examples opt out of embedding optional
+external programs such as luau-lsp. Leave `RBX_NATIVE_RELEASE` unset.
 
-## First milestone: reproducible Linux baseline
+On Windows, install the MSVC C++ build tools and run in PowerShell from the repo root.
 
-- Build the unmodified upstream editor (`rbxstudio`), viewer (`rbxview`), and parser CLI with Rust 1.96 or later, using the locked dependency graph.
-- Use a minimal synthetic XML place fixture containing a few primitive parts; no downloaded assets or account credentials.
-- Verify local file inspection, screenshot generation, and a save/reopen round trip with networking disabled.
-- Test Mesa software Vulkan (lavapipe) and, where supported, OpenGL software rendering (llvmpipe). Record the adapter, renderer, driver, and failures. Do not assume that the GPUI editor and the wgpu viewport support the same backends.
-- Publish Linux test artifacts through GitHub Actions, with license notices and no upstream release credentials.
+```powershell
+$env:RBX_BUNDLE_PROGRAMS = "0"
+cargo fetch --locked
+cargo build --release --frozen -p rbx_studio --bin rbxstudio
+.\target\release\rbxstudio.exe --offline
+```
 
-## Next milestones
+On Debian or Ubuntu with X11, use the following commands from the repo root.
 
-1. Independent product identity and settings namespace; keep upstream crate names until a migration is justified.
-2. Container-friendly screenshot and inspection commands, reusing `rbx_viewer` and `rbx_parser_cli`.
-3. Deterministic local edits with explicit input/output files, dry-run support, and round-trip validation.
-4. Agent integration through local, permission-scoped interfaces; do not enable network services by default.
-5. Cross-platform packaging, regression tests, and documented compatibility limits.
+```sh
+sudo apt-get install build-essential pkg-config libxkbcommon-x11-dev libx11-xcb-dev libssl-dev libfontconfig1-dev
+cargo fetch --locked
+RBX_BUNDLE_PROGRAMS=0 cargo build --release --frozen -p rbx_studio --bin rbxstudio
+target/release/rbxstudio --offline
+```
 
-## Development policy
+In a Linux test package, extract the tarball and launch `./rbxstudio --offline`
+from its RoseStudio directory.
 
-Keep `dev` as the upstream-compatible baseline while experimental work lands on feature branches. Verify inherited workflows and update endpoints before publishing independent builds. Keep account-dependent functionality optional. Document unsupported Roblox APIs, missing external assets, and renderer limitations rather than claiming full compatibility.
+### Offline scope
 
-## Status
+`--offline` sets the existing `RBX_NATIVE_OFFLINE=1` override before startup
+tasks. It skips account setup and automatic session restoration, suppresses
+startup presence integrations and keeps the editor's external HTTP gate closed.
+The flag leaves the saved network preference unchanged. A normal launch uses the
+saved setting. Combining `--offline` with `--setup` is a usage error.
 
-Planning and source inspection only. No RoseStudio-specific executable has been built or validated yet.
+This is an application setting. Local services, plugins and configured MCP tools
+can still run. Use OS-level network isolation if you require it. An existing place
+can reference assets that are absent from your cache. The included courtyard uses
+only local primitives, so it does not need a prewarmed cache.
+
+## Test a local edit
+
+The XML, the Home tile and the tests use the same map. Run the fixture check with
+Python 3.9+ and its standard library. It checks references, sizes, rotations,
+the camera, the spawn and the edit target.
+
+```sh
+python3 scripts/check-rose-example.py
+```
+
+To build the editor, viewer and parser tools, run the Rust tests, and validate
+a 960 × 540 offscreen capture on Mesa lavapipe, install the Linux build dependencies
+above and run the following.
+
+```sh
+sudo apt-get install libvulkan1 mesa-vulkan-drivers python3-pil
+bash scripts/rose-linux.sh
+```
+
+The script uses a fresh directory under `target/rose-linux` and an empty test profile.
+It checks the editor's help without opening a window. It then inspects the XML,
+edits the heart of the rose with Luau, saves a binary place, checks both codecs,
+reopens the saved file, and renders the result with the native viewer. The screenshot
+check requires a CPU Vulkan adapter, a valid PNG and visible rose tones. A passing
+viewer check does not test the GPUI window or guarantee fidelity to Roblox Studio.
+
+Use `--skip-build` to reuse existing release binaries or `--package` with
+`cargo-about` installed to bundle the tools, example and license notices.
+For a manual dry run, omit `--out`. The original file remains unchanged.
+
+```sh
+export RBX_NATIVE_OFFLINE=1 RBX_NATIVE_KEYRING=none
+target/release/rbxlua examples/rosestudio/RoseCourtyard.rbxlx examples/rosestudio/edit.luau --print-changes
+```
+
+## Next checks
+
+- Verify the Linux binaries, the offscreen Vulkan result and a separate X11 editor launch.
+- Check the Windows build and the Home tile in English and Spanish.
+- Evaluate software OpenGL support separately and record any renderer limits.
+- Separate product settings and packaging from upstream before a public release.
+- Build on the existing permission model for optional local agent tools.
+
+Preserve upstream history, [LICENSE](LICENSE), and [third-party credits](CREDITS.md).
+Keep proprietary Roblox assets, binaries and account data out of the repository.

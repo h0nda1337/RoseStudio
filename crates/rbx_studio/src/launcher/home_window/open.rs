@@ -216,32 +216,33 @@ impl HomeWindow {
         template: crate::place_templates::PlaceTemplate,
         cx: &mut Context<Self>,
     ) {
-        if std::mem::replace(&mut self.opening, true) {
-            return;
-        }
-        let created = crate::place_templates::instantiate(&template, &home::untitled::dir());
-        match created {
-            Ok(path) => self.open_path_later(path, cx),
-            Err(reason) => {
-                self.opening = false;
-                self.dialog = Some(Dialog::Error {
-                    experience: None,
-                    title: t!("launcher-create-place-failed").to_string(),
-                    status: None,
-                    reason,
-                });
-                cx.notify();
-            }
-        }
+        self.open_new_place(cx, || {
+            crate::place_templates::instantiate(&template, &home::untitled::dir())
+        });
+    }
+
+    pub(super) fn new_rose_courtyard(&mut self, cx: &mut Context<Self>) {
+        self.open_new_place(cx, || {
+            crate::place_templates::rose_courtyard(&home::untitled::dir())
+        });
     }
 
     pub(super) fn new_place(&mut self, template: Template, cx: &mut Context<Self>) {
+        self.open_new_place(cx, || {
+            let path = home::new_place_path(template);
+            template.create(&path).map(|()| path)
+        });
+    }
+
+    fn open_new_place(
+        &mut self,
+        cx: &mut Context<Self>,
+        create: impl FnOnce() -> Result<PathBuf, String>,
+    ) {
         if std::mem::replace(&mut self.opening, true) {
             return;
         }
-        let path = home::new_place_path(template);
-        let created = template.create(&path).map(|()| path);
-        match created {
+        match create() {
             Ok(path) => self.open_path_later(path, cx),
             Err(reason) => {
                 self.opening = false;
