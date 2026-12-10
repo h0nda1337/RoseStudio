@@ -254,7 +254,10 @@ mod tests {
         let camera = crate::camera::PlaceCamera::from_dom(&dom).unwrap();
         assert_eq!(camera.eye, [18.0, 18.0, 33.0]);
         for name in ["SpawnLocation", "Arcade", "Fountain", "Rose", "Heart"] {
-            assert!(crate::explorer::find_by_name(&dom, name).is_some(), "{name}");
+            assert!(
+                crate::explorer::find_by_name(&dom, name).is_some(),
+                "{name}"
+            );
         }
         std::fs::remove_dir_all(dir).unwrap();
     }
