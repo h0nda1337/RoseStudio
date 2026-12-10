@@ -1,0 +1,49 @@
+name: RoseStudio desktop check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["rosestudio/**"]
+    paths: [".github/workflows/rose-desktop.yml", "scripts/rose-desktop.sh"]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  desktop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Get this branch's latest successful Linux package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X GET "repos/$GITHUB_REPOSITORY/actions/runs" \
+            -f branch="$GITHUB_REF_NAME" -f event=push -f status=success -F per_page=100 \
+            | jq -er '.workflow_runs | map(select(.path == ".github/workflows/rose-linux.yml"
+                and .head_repository.full_name == env.GITHUB_REPOSITORY
+                and .head_branch == env.GITHUB_REF_NAME)) | first | [.id, .head_sha] | @tsv' > build.tsv
+          read -r run commit < build.tsv
+          echo "Testing Linux package from $commit (run $run)" >> "$GITHUB_STEP_SUMMARY"
+          gh run download "$run" -n "RoseStudio-linux-$commit" -D package
+          tar -xzf package/run.*/RoseStudio-linux.tar.gz
+      - name: Install the virtual display and Mesa
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth x11-utils openbox scrot \
+            libxkbcommon-x11-0 libx11-xcb1 libfontconfig1 libvulkan1 mesa-vulkan-drivers python3-pil
+      - name: Open Home and the courtyard with software Vulkan
+        run: xvfb-run -a -s "-screen 0 1600x1000x24 -nolisten tcp" bash scripts/rose-desktop.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: RoseStudio-desktop-${{ github.run_number }}
+          path: |
+            build.tsv
+            desktop-check/*.png
+            desktop-check/*.log
+          retention-days: 7

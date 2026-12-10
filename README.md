@@ -3,7 +3,8 @@
 RoseStudio is an experimental fork of [rbx-native](https://github.com/chteau/rbx-native)
 for working on Roblox places locally. It builds on the original project's Rust editor,
 Luau runtime and wgpu viewer. This branch adds a session-only offline launch and
-an original starter map. Native builds still need verification.
+an original starter map. The [Linux x86-64 smoke test](https://github.com/h0nda1337/RoseStudio/actions/runs/48637436064)
+passed with Mesa software Vulkan, including a Luau edit and both place formats.
 
 ## Open the courtyard
 

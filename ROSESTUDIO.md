@@ -80,9 +80,22 @@ export RBX_NATIVE_OFFLINE=1 RBX_NATIVE_KEYRING=none
 target/release/rbxlua examples/rosestudio/RoseCourtyard.rbxlx examples/rosestudio/edit.luau --print-changes
 ```
 
+## Linux test record
+
+[Linux run 2](https://github.com/h0nda1337/RoseStudio/actions/runs/48637436064)
+built commit `e54daeb4` on Ubuntu 24.04. The two targeted unit tests and four
+CLI tests passed. The Luau edit survived XML and binary round trips. The 960 × 540
+offscreen frame used llvmpipe on Vulkan. The tarball's SHA-256 is
+`5bf9547b64b499ae0cc26dd654e1ecd8f798a40065fc1eac606cfc7652848b20`.
+
+The separate desktop check downloads the latest successful RoseStudio Linux
+package built by a push to the same branch. Its summary identifies the binary's
+source commit. It runs Home and the courtyard on a disposable Xvfb display with
+Mesa lavapipe, then saves the frames and window logs for visual inspection.
+Rebuild the Linux package first if the previous artifact has expired.
+
 ## Next checks
 
-- Verify the Linux binaries, the offscreen Vulkan result and a separate X11 editor launch.
 - Check the Windows build and the Home tile in English and Spanish.
 - Evaluate software OpenGL support separately and record any renderer limits.
 - Separate product settings and packaging from upstream before a public release.
