@@ -1,0 +1,65 @@
+name: RoseStudio Linux
+
+on:
+  push:
+    branches: ["rosestudio/**"]
+    paths:
+      - "crates/**"
+      - "assets/icons/brand/rosestudio.svg"
+      - "examples/rosestudio/**"
+      - "scripts/rose-linux.sh"
+      - "scripts/check-rose-example.py"
+      - ".github/workflows/rose-linux.yml"
+      - "Cargo.*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rose-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_BUILD_JOBS: "2"
+      CARGO_PROFILE_RELEASE_LTO: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the embedded XML place
+        run: python3 scripts/check-rose-example.py
+      - name: Install Linux and software Vulkan dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-x11-dev libx11-xcb-dev libssl-dev \
+            libfontconfig1-dev libvulkan1 mesa-vulkan-drivers python3-pil
+          /usr/bin/python3 -c 'import PIL'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+      - name: Build, edit, reopen, render and package
+        env:
+          ROSE_PYTHON: /usr/bin/python3
+        run: bash scripts/rose-linux.sh --package
+      - name: Save Linux binaries and test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoseStudio-linux-${{ github.sha }}
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            target/rose-linux/run.*/*.log
+            target/rose-linux/run.*/*.txt
+            target/rose-linux/run.*/*.rbxl
+            target/rose-linux/run.*/*.rbxlx
+            target/rose-linux/run.*/courtyard.png
+            target/rose-linux/run.*/RoseStudio-linux.tar.gz
