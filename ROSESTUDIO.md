@@ -88,5 +88,27 @@ target/release/rbxlua examples/rosestudio/RoseCourtyard.rbxlx examples/rosestudi
 - Separate product settings and packaging from upstream before a public release.
 - Build on the existing permission model for optional local agent tools.
 
+## Long-term direction: migrate from Rust to C
+
+Keep the current editor as a reference until the native build, local editing and
+offscreen capture work reliably. The long-term goal is a C implementation. The
+migration can start after that baseline is stable.
+
+1. **Start with one operation.** Port `rbx_pixels::swap_red_blue` to C. Use a
+   caller-owned byte buffer and its length. Check that conversion preserves alpha
+   and leaves trailing bytes intact. Compare both implementations byte for byte
+   on empty, partial and full frames using the [existing cases](crates/rbx_pixels/src/tests.rs).
+2. **Replace one component at a time.** Use a small C ABI during the transition.
+   Define data layout, size limits, error handling and who releases each buffer
+   before moving an operation. Test Linux and Windows builds with memory checks.
+3. **Prove file compatibility.** Open Rose Courtyard, edit the heart, save and
+   reopen both XML and binary places. Compare hierarchy, camera references, sizes,
+   transforms, colors and Luau results. Add more fixtures before replacing the
+   general place codecs.
+4. **Revisit the window and renderer last.** GPUI and wgpu are Rust dependencies.
+   Evaluate C alternatives for each against the same editing tasks and camera
+   views. Track remaining Rust dependencies explicitly until the build can run
+   without a Rust toolchain.
+
 Preserve upstream history, [LICENSE](LICENSE), and [third-party credits](CREDITS.md).
 Keep proprietary Roblox assets, binaries and account data out of the repository.
